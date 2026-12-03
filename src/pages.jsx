@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { business, whatsappUrl } from './data/business'
-import { categories, products } from './data/products'
+import { categories } from './data/products'
+import { useProducts } from './hooks/useProducts'
 import { ContactForm, RepairForm, TradeInForm } from './components/EnquiryForms'
+import { formatNaira } from './utils/currency'
 import {
   ContactPhoneLinks,
   FaqAccordion,
@@ -26,6 +28,7 @@ function Eyebrow({ children }) {
 }
 
 function CategoryCard({ category, index, linkLabel }) {
+  const products = useProducts({ publishedOnly: true })
   const product = products.find((item) => item.category === category)
   return (
     <Link to={`/shop?category=${encodeURIComponent(category)}`} className="category-card">
@@ -38,7 +41,8 @@ function CategoryCard({ category, index, linkLabel }) {
 }
 
 function HomePage() {
-  const featuredProducts = products.slice(0, 6)
+  const products = useProducts({ publishedOnly: true })
+  const featuredProducts = products.filter((product) => product.featured)
   return (
     <div className="page home-page">
       <section className="home-hero page-container">
@@ -63,14 +67,16 @@ function HomePage() {
         </div>
       </section>
 
-      <div className="category-ribbon" aria-label="Product categories">
-        {categories.map((category, index) => <Link key={category} to={`/shop?category=${encodeURIComponent(category)}`}><span className="ribbon-index">0{index + 1}</span>{category}<span aria-hidden="true">↗</span></Link>)}
-      </div>
+      <nav className="category-ribbon" aria-label="Product categories">
+        {categories.map((category, index) => <Link key={category} to={`/shop?category=${encodeURIComponent(category)}`}><span className="ribbon-index">0{index + 1}</span><span className="ribbon-label">{category}</span><span aria-hidden="true">↗</span></Link>)}
+      </nav>
 
       <section className="section-block page-container">
         <SectionHeading eyebrow="A considered selection" title="The devices you’re looking for." description="Phones, tablets, laptops, wearables, audio and accessories across multiple brands." action={<Link className="text-link" to="/shop">Explore the catalogue <span aria-hidden="true">→</span></Link>} />
-        <ProductGrid items={featuredProducts} />
-        <p className="catalogue-disclaimer">Product examples are illustrative. Ask our team about current models and details.</p>
+        {featuredProducts.length
+          ? <ProductGrid items={featuredProducts} />
+          : <p className="catalogue-disclaimer">No products are currently featured. <Link className="text-link" to="/shop">Browse the catalogue <span aria-hidden="true">→</span></Link></p>}
+        <p className="catalogue-disclaimer">Except for the supplied iPhone price, catalogue prices are illustrative demo estimates, not confirmed store offers. Contact the team to confirm the final price, configuration and availability.</p>
       </section>
 
       <section className="editorial-band">
@@ -128,16 +134,18 @@ function HomePage() {
 }
 
 function ShopPage() {
+  const products = useProducts({ publishedOnly: true })
   const params = new URLSearchParams(window.location.search)
   const initialCategory = categories.includes(params.get('category')) ? params.get('category') : 'All categories'
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState(initialCategory)
   const [brand, setBrand] = useState('All brands')
   const [sort, setSort] = useState('featured')
+  const brands = [...new Set(products.map((product) => product.brand))].sort()
   const filtered = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase()
     const result = products.filter((product) => {
-      const matchesQuery = !normalizedQuery || `${product.name} ${product.brand} ${product.category}`.toLowerCase().includes(normalizedQuery)
+      const matchesQuery = !normalizedQuery || `${product.name} ${product.model} ${product.brand} ${product.category}`.toLowerCase().includes(normalizedQuery)
       const matchesCategory = category === 'All categories' || product.category === category
       const matchesBrand = brand === 'All brands' || product.brand === brand || (brand === 'Multi-brand' && product.brand === 'Multi-brand')
       return matchesQuery && matchesCategory && matchesBrand
@@ -145,7 +153,7 @@ function ShopPage() {
     if (sort === 'name') return result.sort((a, b) => a.name.localeCompare(b.name))
     if (sort === 'category') return result.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name))
     return result
-  }, [query, category, brand, sort])
+  }, [products, query, category, brand, sort])
 
   return (
     <div className="page">
@@ -156,10 +164,10 @@ function ShopPage() {
         <div className="intro-aside"><span>Multiple brands</span><span>Explore in person</span></div>
       </section>
       <section className="section-block page-container shop-catalogue">
-        <ProductFilters query={query} onQueryChange={setQuery} category={category} onCategoryChange={setCategory} brand={brand} onBrandChange={setBrand} sort={sort} onSortChange={setSort} />
+        <ProductFilters query={query} onQueryChange={setQuery} category={category} onCategoryChange={setCategory} brand={brand} onBrandChange={setBrand} brands={brands} sort={sort} onSortChange={setSort} />
         <div className="catalogue-meta"><span>{filtered.length} {filtered.length === 1 ? 'example' : 'examples'} shown</span><span>Ask about current models and details</span></div>
         {filtered.length ? <ProductGrid items={filtered} /> : <div className="empty-state"><span className="eyebrow">No matching devices</span><h2>Try a different search.</h2><p>Clear a filter or search another brand or category.</p><button className="button button-outline" type="button" onClick={() => { setQuery(''); setCategory('All categories'); setBrand('All brands') }}>Clear filters</button></div>}
-        <p className="catalogue-disclaimer">This catalogue shows product examples, not current stock, price or availability. Please contact Valentine Mobile to ask about a specific device.</p>
+        <p className="catalogue-disclaimer">Except for the supplied iPhone price, catalogue prices are illustrative demo estimates, not confirmed store offers. Contact Valentine Mobile to confirm the final price, configuration and availability.</p>
       </section>
       <section className="editorial-band">
         <div className="page-container shop-visit"><div><Eyebrow>Visit us in Abuja</Eyebrow><h2>See devices in person at New Banex Plaza.</h2><p>Our team can help you explore options across brands and categories.</p><Link className="text-link" to="/contact">View our address and contact details <span aria-hidden="true">→</span></Link></div><div className="shop-visit-image"><img src={business.assets.catalogue} alt="A selection of devices from multiple electronics categories" loading="lazy" /></div></div>
@@ -169,6 +177,7 @@ function ShopPage() {
 }
 
 function ProductPage() {
+  const products = useProducts({ publishedOnly: true })
   const { slug } = useParams()
   const product = products.find((item) => item.slug === slug)
   const related = products.filter((item) => item.slug !== slug && (item.category === product?.category || item.brand === product?.brand)).slice(0, 4)
@@ -188,13 +197,17 @@ function ProductPage() {
         <div className="product-info">
           <Eyebrow>{product.brand} · {product.category}</Eyebrow>
           <h1>{product.name}</h1>
+          {product.price !== null && product.price !== undefined && <strong className="product-detail-price">{formatNaira(product.price)}</strong>}
+          {product.condition && <p className="product-detail-condition">Condition · {product.condition}</p>}
           <p>{product.description}</p>
-          <div className="product-info-note"><span className="status-dot" /> Ask us about current models and details.</div>
+          {product.specifications.length > 0 && <ul className="product-specifications">{product.specifications.map((specification) => <li key={specification}>{specification}</li>)}</ul>}
+          {product.stockStatus && <p className="product-availability">Availability · {product.stockStatus}</p>}
+          <div className="product-info-note"><span className="status-dot" /> Except for the supplied iPhone price, other prices are demo estimates. Confirm the final price, exact configuration and availability with the team.</div>
           <fieldset className="option-group"><legend>Condition of interest</legend><div className="option-row">{['New or sealed', 'Pre-owned'].map((item) => <button key={item} type="button" className={`option-button${condition === item ? ' is-selected' : ''}`} aria-pressed={condition === item} onClick={() => setCondition(item)}>{item}</button>)}</div><span className="field-optional">Options are for your enquiry only; availability is not confirmed.</span></fieldset>
           {hasStorageOptions && <fieldset className="option-group"><legend>Storage of interest</legend><div className="option-row">{['Not sure', '256 GB', '512 GB', '1 TB'].map((item) => <button key={item} type="button" className={`option-button${storage === item ? ' is-selected' : ''}`} aria-pressed={storage === item} onClick={() => setStorage(item)}>{item}</button>)}</div></fieldset>}
           <fieldset className="option-group"><legend>Colour</legend><div className="option-row">{['Not sure', 'Black', 'Silver', 'Other'].map((item) => <button key={item} type="button" className={`option-button${colour === item ? ' is-selected' : ''}`} aria-pressed={colour === item} onClick={() => setColour(item)}>{item}</button>)}</div></fieldset>
           <div className="product-actions"><WhatsAppAction message={message}>Ask about this device</WhatsAppAction><Link className="button button-outline" to="/contact">Contact the store</Link></div>
-          <p className="small-note">No online price, stock level or reservation is confirmed by this page.</p>
+          <p className="small-note">Contact the team to confirm current availability before visiting.</p>
         </div>
       </section>
       {related.length > 0 && <section className="section-block page-container"><SectionHeading eyebrow="Explore further" title={`More ${product.category.toLowerCase()} and ${product.brand} examples`} description="Explore related categories or ask our team what is currently available." /><ProductGrid items={related} compact /></section>}
@@ -212,7 +225,7 @@ function TradeInPage() {
       <section className="editorial-band">
         <div className="page-container trade-editorial">
           <div className="trade-editorial-photo"><img src={business.assets.tradeIn} alt="A multi-brand selection of phones, tablets, laptops and wearables" /><span className="eyebrow">A multi-brand device selection</span></div>
-          <div className="trade-editorial-copy"><Eyebrow>Trade-in &amp; device swap</Eyebrow><h2>Make room for what’s next.</h2><p>Bring your device to the store to discuss its condition and possible next steps with the team.</p><Link className="button button-dark" to="#trade-form">Start an enquiry <span aria-hidden="true">↓</span></Link></div>
+          <div className="trade-editorial-copy"><Eyebrow>Trade-in &amp; device swap</Eyebrow><h2>Make room for what’s next.</h2><p>Bring your device to the store to discuss its condition and possible next steps with the team.</p><a className="button button-dark" href="#trade-form">Start an enquiry <span aria-hidden="true">↓</span></a></div>
         </div>
       </section>
       <section className="section-block page-container"><SectionHeading eyebrow="How it works" title="A straightforward conversation." /><div className="steps-grid">{tradeSteps.map(([number, title, description]) => <article key={number} className="step-card"><span className="step-number">{number}</span><h3>{title}</h3><p>{description}</p></article>)}</div></section>
@@ -287,7 +300,7 @@ function ContactPage() {
   return (
     <div className="page">
       <section className="page-intro page-container contact-intro"><div><Eyebrow>Visit Valentine Mobile · Abuja</Eyebrow><h1>Come say hello.</h1><p>Find us at {business.location.address} Get in touch before your visit.</p></div><div className="hours-card"><span className="eyebrow">Opening hours</span><strong>Monday–Saturday</strong><span>8:00 AM–8:00 PM</span></div></section>
-      <section className="section-block page-container"><SectionHeading eyebrow="In person · New Banex Plaza" title="Visit us at Shop VSG 7." description={business.location.address} /><div className="store-grid store-grid-large store-grid-single"><StoreCard location={business.location} /></div><a className="map-panel" href={business.mapsUrl} target="_blank" rel="noreferrer"><img src={business.assets.storePhoto} alt="Store display at Valentine Mobile" /><span className="map-overlay"><span className="eyebrow">New Banex Plaza</span><strong>Wuse 2, Abuja</strong><span>Open directions ↗</span></span></a></section>
+      <section className="section-block page-container"><SectionHeading eyebrow="In person · New Banex Plaza" title="Find the right location." description="Valentine Mobile is located at New Banex Plaza, Wuse 2." /><div className="store-grid store-grid-large">{business.locations.map((location) => <StoreCard key={location.name} location={location} />)}</div><a className="map-panel" href={business.mapsUrl} target="_blank" rel="noreferrer"><img src={business.assets.storePhoto} alt="Valentine Mobile location in New Banex Plaza, Abuja" loading="lazy" /><span className="map-overlay"><span className="eyebrow">New Banex Plaza</span><strong>Wuse 2, Abuja</strong><span>Open directions ↗</span></span></a></section>
       <section className="section-block editorial-band"><div className="page-container contact-layout"><ContactForm /><aside className="contact-aside"><div className="contact-aside-card"><Eyebrow>Direct contact</Eyebrow><h2>Speak with our team.</h2><ContactPhoneLinks /><WhatsAppAction message="Hello Valentine Mobile, I would like to make an enquiry." /></div><div className="contact-aside-card"><Eyebrow>Visit us</Eyebrow><p>{business.location.address}</p><span className="store-hours">{business.hours}</span><a className="text-link" href={business.mapsUrl} target="_blank" rel="noreferrer">Get directions ↗</a></div></aside></div></section>
     </div>
   )

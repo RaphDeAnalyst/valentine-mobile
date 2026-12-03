@@ -39,6 +39,18 @@ export const business = {
     address: 'Shop VSG 7, New Banex Plaza, Wuse 2, Abuja.',
     detail: 'New Banex Plaza',
   },
+  locations: [
+    {
+      name: 'Shop VSG 7',
+      address: 'Shop VSG 7, New Banex Plaza',
+      detail: 'New Banex Plaza',
+    },
+    {
+      name: 'Suite B42',
+      address: 'Suite B42, New Banex Plaza, opposite Zenith Bank',
+      detail: 'Opposite Zenith Bank',
+    },
+  ],
   mapsUrl: 'https://maps.google.com/?q=Shop+VSG+7+New+Banex+Plaza+Wuse+2+Abuja',
   assets: {
     logo: '/assets/logo.jpg',

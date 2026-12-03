@@ -70,6 +70,7 @@ function Header() {
           <span>New Banex Plaza · Wuse 2, Abuja</span>
           <span>{business.hours}</span>
           <a href={`tel:${business.phones[0].tel}`}>{business.phones[0].display}</a>
+          <a className="mobile-whatsapp" href={whatsappUrl('Hello Valentine Mobile, I would like to make an enquiry.')} target="_blank" rel="noreferrer">WhatsApp us ↗</a>
         </div>
       </nav>
     </header>
@@ -105,6 +106,14 @@ function Footer() {
           <a className="footer-whatsapp" href={whatsappUrl('Hello Valentine Mobile, I would like to make an enquiry.')} target="_blank" rel="noreferrer">Message on WhatsApp ↗</a>
         </div>
       </div>
+      <div className="footer-locations" aria-label="Store locations">
+        {business.locations.map((location) => (
+          <div key={location.name}>
+            <strong>{location.name}</strong>
+            <span>{location.address}</span>
+          </div>
+        ))}
+      </div>
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} {business.legalName}</span>
         <span>New Banex Plaza · Wuse 2, Abuja, Nigeria</span>
@@ -116,6 +125,7 @@ function Footer() {
 export function SiteLayout() {
   return (
     <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <Header />
       <main id="main-content"><Outlet /></main>
       <Footer />

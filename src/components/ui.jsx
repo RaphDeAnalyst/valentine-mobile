@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { business, whatsappUrl } from '../data/business'
 import { categories } from '../data/products'
+import { formatNaira } from '../utils/currency'
 
 export function SectionHeading({ eyebrow, title, description, action, centered = false }) {
   return (
@@ -90,7 +91,9 @@ export function ProductCard({ product, compact = false }) {
       <div className="product-card-copy">
         <span className="eyebrow">{product.brand}</span>
         <h3><Link to={`/product/${product.slug}`}>{product.name}</Link></h3>
+        {product.condition && <span className="product-condition">{product.condition}</span>}
         <p>{product.description}</p>
+        {product.price !== null && product.price !== undefined && <strong className="product-price">{formatNaira(product.price)}</strong>}
         <Link className="text-link" to={`/product/${product.slug}`}>Explore device <span aria-hidden="true">↗</span></Link>
       </div>
     </article>
@@ -105,8 +108,7 @@ export function ProductGrid({ items, compact = false }) {
   )
 }
 
-export function ProductFilters({ query, onQueryChange, category, onCategoryChange, brand, onBrandChange, sort, onSortChange }) {
-  const brands = ['All brands', 'Apple', 'Samsung', 'Redmi', 'Dell', 'Sony', 'Multi-brand']
+export function ProductFilters({ query, onQueryChange, category, onCategoryChange, brand, onBrandChange, brands, sort, onSortChange }) {
   return (
     <div className="catalogue-controls">
       <label className="search-field">
